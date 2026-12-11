@@ -1,0 +1,113 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Probability Kingdom: Quest of Chance</title>
+<style>
+:root{--g:#f5c542;--p:#2b1459;--n:#0c1233;--c:#1a1040}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font:16px/1.5 Georgia,serif;color:#f1eaff;background:radial-gradient(circle at 15% 0,#4b2a90,transparent 55%),radial-gradient(circle at 90% 100%,#15307a,transparent 55%),#070916}
+#app{max-width:880px;margin:auto;padding:12px;animation:fi .5s}@keyframes fi{from{opacity:0;transform:translateY(14px)}}
+h1,h2,h3{font-family:Palatino,Georgia,serif;color:var(--g);margin:.3em 0}h1{font-size:clamp(1.7rem,6vw,2.8rem);text-align:center;text-shadow:0 0 20px #f5c54277}
+.panel{background:linear-gradient(160deg,#241255ee,#101a45ee);border:2px solid #f5c54288;border-radius:14px;padding:16px;margin:10px 0;box-shadow:0 6px 30px #0008}
+.btn{background:linear-gradient(#f9d56e,#d9a21e);color:#241255;border:0;border-radius:10px;padding:10px 18px;font:bold 1rem Georgia;cursor:pointer;margin:4px;transition:.15s}.btn:hover{transform:translateY(-2px);filter:brightness(1.1)}.btn.s{background:#3a2a78;color:#f1eaff;border:1px solid #f5c54277}.btn:disabled{opacity:.4;cursor:not-allowed}
+input,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #f5c54299;background:#0c1233;color:#fff;font:inherit;margin:4px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.card{background:#150d38;border:2px solid #4a3a90;border-radius:12px;padding:12px;text-align:center;cursor:pointer;transition:.2s}.card:hover,.card.on{border-color:var(--g);box-shadow:0 0 18px #f5c54266}
+.big{font-size:3.6rem;display:inline-block;animation:fl 2.4s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-8px)}}
+.hud{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.9rem}.hud span{background:#0c1233;border:1px solid #f5c54266;border-radius:20px;padding:3px 10px}
+.bar{height:14px;background:#0008;border-radius:8px;overflow:hidden;border:1px solid #fff3}.bar i{display:block;height:100%;transition:width .5s}
+.hp i{background:linear-gradient(90deg,#d22,#f66)}.mp i{background:linear-gradient(90deg,#7b2cff,#c47bff)}
+.arena{display:flex;justify-content:space-around;align-items:flex-end;padding:14px 4px;border-radius:12px;min-height:170px;background:linear-gradient(#0003,#000a)}
+.fig{text-align:center;width:42%}.fig .big{font-size:4.2rem}
+.atk{animation:atk .5s}@keyframes atk{50%{transform:translateX(70px) scale(1.2)}}.hit{animation:hit .5s}@keyframes hit{25%{transform:translateX(-10px);filter:brightness(3) hue-rotate(60deg)}75%{transform:translateX(10px)}}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:11px;background:#1d1250;color:#fff;border:2px solid #5a45b0;border-radius:10px;font:inherit;cursor:pointer}.opt:hover:not(:disabled){border-color:var(--g)}.opt.ok{background:#146b3a;border-color:#4f4}.opt.no{background:#7a1c2e;border-color:#f66}
+.world{display:flex;gap:10px;align-items:center}.world.lock{opacity:.45}
+.fx{position:fixed;left:50%;top:35%;font-size:2rem;font-weight:bold;color:#ffd84d;text-shadow:0 0 10px #000;animation:up 1s forwards;pointer-events:none;z-index:9}@keyframes up{to{transform:translateY(-70px);opacity:0}}
+.ov{position:fixed;inset:0;background:#000b;display:flex;align-items:flex-end;justify-content:center;z-index:8;padding:12px}.ov .panel{max-width:600px;width:100%;margin-bottom:6vh}
+.f{background:#0c1233;border-left:4px solid var(--g);padding:8px 12px;border-radius:6px;margin:8px 0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><div id="app"></div><script>
+const $=s=>document.querySelector(s),A=$('#app');
+const CH=[{id:'arkan',n:'Arkan',t:'The Brave Knight',e:'🛡️',d:'Ksatria pemberani dengan pertahanan tinggi. Jawaban salah hanya mengurangi 12 HP.',wd:12,hx:0,xb:0,gb:0},
+{id:'luna',n:'Luna',t:'The Mystic Mage',e:'🧙‍♀️',d:'Penyihir penguasa ilmu pengetahuan. Sihirnya memberi bonus +10 EXP tiap jawaban benar.',wd:20,hx:0,xb:10,gb:0},
+{id:'raven',n:'Raven',t:'The Shadow Archer',e:'🏹',d:'Pemanah cepat dan cerdas dengan serangan jarak jauh. Bonus +25 Gold tiap world selesai.',wd:20,hx:0,xb:0,gb:25},
+{id:'elara',n:'Elara',t:'The Divine Healer',e:'✨',d:'Penyembuh kerajaan. Memulihkan +8 HP tiap jawaban benar.',wd:20,hx:8,xb:0,gb:0}];
+const L=(a,b,c,d,e,f)=>[a,b,c,d,e,f];
+const W=[
+{n:'The Forest of Sample Space',m:'The Forest Guardian',me:'🌳',ic:'🌲',bg:'#0f3a2a',
+ L:{ti:'Ruang Sampel',go:['Memahami pengertian percobaan dan ruang sampel','Menentukan ruang sampel dan banyak anggotanya (n(S))'],ex:'Percobaan adalah kegiatan yang hasilnya dapat diamati, misalnya melempar dadu atau koin. Ruang sampel (S) adalah himpunan semua hasil yang mungkin dari suatu percobaan. Banyak anggotanya ditulis n(S). Diagram pohon membantu mendata hasil percobaan bertahap. Untuk percobaan bertahap, n(S) diperoleh dengan mengalikan banyak hasil tiap tahap.',fo:'S = {semua hasil yang mungkin}, n(S) = banyak anggota S',cs:'Sebuah dadu dilempar satu kali. Tentukan S dan n(S).',st:'Daftar semua mata dadu yang mungkin: 1 sampai 6. Maka S = {1, 2, 3, 4, 5, 6} dan n(S) = 6.'},
+ q:[L('Ruang sampel pelemparan satu dadu adalah...','S = {1, 2, 3, 4, 5, 6}',['S = {1, 2, 3, 4, 5}','S = {0, 1, 2, 3, 4, 5}','S = {2, 4, 6}','S = {1, 3, 5}'],'Dadu bermata 1 sampai 6, sehingga S = {1,2,3,4,5,6}.'),
+ L('Banyak anggota ruang sampel pada pelemparan satu koin adalah...','2',['1','3','4','6'],'Hasil koin hanya Angka (A) atau Gambar (G), jadi n(S) = 2.'),
+ L('Sebuah kotak berisi 3 bola merah, 2 bola biru, dan 1 bola hijau. Satu bola diambil. Banyak anggota ruang sampelnya adalah...','6',['3','5','1','2'],'Setiap bola adalah satu hasil yang mungkin: 3 + 2 + 1 = 6.'),
+ L('Satu koin dan satu dadu dilempar bersamaan. Banyak anggota ruang sampelnya adalah...','12',['6','8','10','18'],'Koin 2 hasil dan dadu 6 hasil, sehingga n(S) = 2 × 6 = 12.'),
+ L('Tiga koin dilempar bersamaan. Banyak anggota ruang sampelnya adalah...','8',['3','6','9','16'],'Tiap koin 2 hasil, jadi n(S) = 2 × 2 × 2 = 8.'),
+ L('BOSS: Dua dadu dilempar bersamaan. Banyak anggota ruang sampelnya adalah...','36',['12','18','30','72'],'Tiap dadu 6 hasil, jadi n(S) = 6 × 6 = 36.')]},
+{n:'The Cave of Outcomes',m:'The Cave Beast',me:'🐉',ic:'🕳️',bg:'#2b1d3d',
+ L:{ti:'Titik Sampel',go:['Membedakan ruang sampel dan titik sampel','Menentukan titik sampel dari dua koin dan dua dadu'],ex:'Titik sampel adalah setiap anggota (satu hasil) dari ruang sampel. Ruang sampel adalah himpunan seluruh titik sampel. Pada dua dadu, hasil ditulis sebagai pasangan berurutan (dadu 1, dadu 2), sehingga (2,5) berbeda dengan (5,2).',fo:'Ruang sampel = himpunan semua titik sampel',cs:'Dua koin dilempar bersamaan. Tentukan ruang sampel dan banyak titik sampelnya.',st:'Tulis hasil koin pertama lalu koin kedua: AA, AG, GA, GG. Maka S = {AA, AG, GA, GG} dan banyak titik sampel = 4.'},
+ q:[L('Pada pelemparan dua koin, banyak titik sampelnya adalah...','4',['2','3','6','8'],'S = {AA, AG, GA, GG}, jadi ada 4 titik sampel.'),
+ L('Himpunan semua hasil yang mungkin dari suatu percobaan disebut...','ruang sampel',['titik sampel','frekuensi harapan','kejadian mustahil','peluang'],'Himpunan seluruh hasil yang mungkin disebut ruang sampel; tiap anggotanya adalah titik sampel.'),
+ L('Pada pelemparan dua dadu, banyak titik sampel dengan jumlah mata dadu 7 adalah...','6',['5','7','4','12'],'(1,6),(2,5),(3,4),(4,3),(5,2),(6,1) = 6 titik sampel.'),
+ L('Tiga koin dilempar. Banyak titik sampel dengan tepat dua sisi Angka adalah...','3',['1','2','4','6'],'AAG, AGA, GAA = 3 titik sampel.'),
+ L('Pada pelemparan dua dadu, banyak titik sampel dengan kedua mata dadu sama adalah...','6',['3','12','30','36'],'(1,1),(2,2),(3,3),(4,4),(5,5),(6,6) = 6.'),
+ L('BOSS: Dua dadu dilempar. Banyak titik sampel dengan jumlah mata dadu kurang dari 5 adalah...','6',['3','4','5','10'],'Jumlah 2: (1,1). Jumlah 3: (1,2),(2,1). Jumlah 4: (1,3),(2,2),(3,1). Total 1 + 2 + 3 = 6.')]},
+{n:'The Castle of Probability',m:'The Probability King',me:'👑',ic:'🏰',bg:'#3a1d52',
+ L:{ti:'Nilai Peluang',go:['Menghitung peluang suatu kejadian','Memahami peluang kejadian pasti (1) dan mustahil (0)'],ex:'Peluang kejadian A adalah perbandingan banyak titik sampel kejadian A dengan banyak anggota ruang sampel. Nilainya antara 0 dan 1. Kejadian mustahil berpeluang 0, kejadian pasti berpeluang 1.',fo:'P(A) = n(A) / n(S),  0 ≤ P(A) ≤ 1',cs:'Sebuah dadu dilempar sekali. Peluang muncul angka genap?',st:'A = {2, 4, 6} sehingga n(A) = 3 dan n(S) = 6. P(A) = 3/6 = 1/2.'},
+ q:[L('Sebuah dadu dilempar satu kali. Peluang muncul bilangan prima adalah...','1/2',['1/6','1/3','2/3','5/6'],'Prima = {2, 3, 5}, n(A) = 3. P = 3/6 = 1/2.'),
+ L('Kotak berisi 5 bola merah, 3 biru, dan 2 kuning. Satu bola diambil. Peluang terambil bola biru adalah...','3/10',['3/7','1/3','1/2','3/5'],'n(S) = 5 + 3 + 2 = 10, n(biru) = 3. P = 3/10.'),
+ L('Peluang muncul angka 7 pada pelemparan satu dadu adalah...','0',['1/6','1/7','1','7/6'],'Angka 7 tidak ada pada dadu. Itu kejadian mustahil, P = 0.'),
+ L('Dua koin dilempar. Peluang muncul satu Angka dan satu Gambar adalah...','1/2',['1/4','1/3','3/4','1'],'A = {AG, GA}, n(A) = 2 dan n(S) = 4. P = 2/4 = 1/2.'),
+ L('Dua dadu dilempar. Peluang jumlah mata dadu 8 adalah...','5/36',['1/6','1/9','7/36','5/12'],'(2,6),(3,5),(4,4),(5,3),(6,2) = 5 titik, n(S) = 36. P = 5/36.'),
+ L('BOSS: Dua dadu dilempar. Peluang jumlah mata dadu paling sedikit 10 adalah...','1/6',['1/12','1/9','5/36','1/4'],'Jumlah 10: 3 titik, jumlah 11: 2 titik, jumlah 12: 1 titik. Total 6. P = 6/36 = 1/6.')]},
+{n:'The Tower of Expectation',m:'The Lord of Chaos',me:'😈',ic:'🗼',bg:'#3d1424',
+ L:{ti:'Frekuensi Harapan',go:['Memahami frekuensi harapan','Menerapkan frekuensi harapan dalam kehidupan sehari-hari'],ex:'Frekuensi harapan adalah perkiraan berapa kali suatu kejadian muncul jika percobaan dilakukan N kali. Nilainya diperoleh dengan mengalikan peluang kejadian dengan banyak percobaan. Contoh penerapan: perkiraan hari hujan dari peluang hujan.',fo:'Fh = P(A) × N',cs:'Sebuah koin dilempar 100 kali. Frekuensi harapan muncul Gambar?',st:'P(Gambar) = 1/2. Fh = 1/2 × 100 = 50 kali.'},
+ q:[L('Sebuah koin dilempar 100 kali. Frekuensi harapan muncul sisi Gambar adalah...','50 kali',['25 kali','100 kali','75 kali','40 kali'],'P = 1/2, Fh = 1/2 × 100 = 50.'),
+ L('Sebuah dadu dilempar 120 kali. Frekuensi harapan muncul angka 6 adalah...','20 kali',['6 kali','24 kali','40 kali','60 kali'],'P = 1/6, Fh = 1/6 × 120 = 20.'),
+ L('Rumus frekuensi harapan kejadian A pada N percobaan adalah...','Fh = P(A) × N',['Fh = P(A) + N','Fh = N / P(A)','Fh = P(A) − N','Fh = n(A) × n(S)'],'Frekuensi harapan = peluang dikalikan banyak percobaan.'),
+ L('Peluang hujan pada suatu hari adalah 0,3. Dalam 30 hari, perkiraan banyak hari hujan adalah...','9 hari',['3 hari','10 hari','21 hari','30 hari'],'Fh = 0,3 × 30 = 9.'),
+ L('Dua koin dilempar 200 kali. Frekuensi harapan muncul dua Gambar adalah...','50 kali',['25 kali','100 kali','75 kali','150 kali'],'P(GG) = 1/4. Fh = 1/4 × 200 = 50.'),
+ L('BOSS: Dua dadu dilempar 360 kali. Frekuensi harapan jumlah mata dadu 9 adalah...','40 kali',['30 kali','45 kali','60 kali','90 kali'],'Jumlah 9: (3,6),(4,5),(5,4),(6,3) = 4 titik. P = 4/36 = 1/9. Fh = 1/9 × 360 = 40.')]}];
+const RF=['Apa yang kamu pahami tentang ruang sampel?','Apa perbedaan ruang sampel dan titik sampel?','Bagaimana cara menentukan nilai peluang suatu kejadian?','Bagaimana cara menghitung frekuensi harapan?','Materi mana yang paling sulit kamu pahami?','Apa manfaat mempelajari peluang dalam kehidupan sehari-hari?'];
+const NPC={king:['👑','Raja Probability'],prof:['🧙‍♂️','Professor Chance'],eld:['🧓','Elder Sample'],mer:['🧔','Merchant Gold'],keep:['💎','Crystal Keeper']};
+let S=null,B=null,mute=false,AC=null;
+try{S=JSON.parse(localStorage.getItem('pk1'))}catch(e){}
+const save=()=>{try{localStorage.setItem('pk1',JSON.stringify(S))}catch(e){}};
+const mx=()=>100+(S.lv-1)*10,lvOf=x=>1+Math.floor(x/100),sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function snd(f,d=.15,t='square'){if(mute)return;try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=.06;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
+function fx(t){const d=document.createElement('div');d.className='fx';d.textContent=t;d.style.marginLeft=(Math.random()*120-60)+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),1000)}
+function dlg(k,txt,cb,btn='Lanjut'){const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="panel"><h3>${NPC[k][0]} ${NPC[k][1]}</h3><p>${txt}</p><button class="btn">${btn}</button></div>`;document.body.appendChild(o);o.querySelector('button').onclick=()=>{o.remove();cb&&cb()}}
+const hud=()=>{const c=CH[S.ch];return `<div class="panel hud"><b>${c.e} ${S.name} (${S.cls})</b><span>Lv ${S.lv}</span><span>❤️ ${S.hp}/${mx()}</span><span>⭐ ${S.exp} EXP</span><span>🪙 ${S.gold}</span><span>🧪 ${S.pot}</span><span>💎 ${S.cr.length}/4</span><button class="btn s" style="margin-left:auto;padding:4px 10px" onclick="mute=!mute;this.textContent=mute?'🔇':'🔊'">${mute?'🔇':'🔊'}</button></div>`};
+function gain(x){const o=S.lv;S.exp+=x;S.lv=lvOf(S.exp);if(S.lv>o){S.hp=mx();fx('LEVEL UP! Lv '+S.lv);snd(880,.4,'triangle')}}
+function reg(){let sel=0;A.innerHTML=`<h1>⚔️ THE PROBABILITY KINGDOM ⚔️</h1><p style="text-align:center;color:#c9b8ff">Quest of Chance: Petualangan Menaklukkan Dunia Peluang</p>
+<div class="panel"><h3>Registrasi Petualang</h3><input id="nm" placeholder="Nama pemain" maxlength="30"><input id="kl" placeholder="Kelas (contoh: XII IPA 1)" maxlength="20"><h3>Pilih Karakter</h3><div class="grid">${CH.map((c,i)=>`<div class="card ${i?'':'on'}" data-i="${i}"><div class="big">${c.e}</div><h3>${c.n}</h3><b>${c.t}</b><p style="font-size:.85rem">${c.d}</p></div>`).join('')}</div><p id="er" style="color:#f88"></p><button class="btn" id="go">Mulai Petualangan</button>${S?'<button class="btn s" id="ct">Lanjutkan Progres</button>':''}</div>`;
+document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{document.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');sel=+c.dataset.i;snd(520,.1)});
+$('#go').onclick=()=>{const n=$('#nm').value.trim(),k=$('#kl').value.trim();if(!n||!k){$('#er').textContent='Isi nama dan kelas dulu, petualang.';return}
+S={name:n,cls:k,ch:sel,hp:100,exp:0,lv:1,gold:0,pot:1,done:[0,0,0,0],cr:[],c:0,w:0,rf:null};save();story()};
+if(S)$('#ct').onclick=()=>map()}
+function story(){A.innerHTML=`<h1>📜 Kisah Kerajaan</h1><div class="panel"><div class="big">👑</div><p>Dahulu, Kristal Peluang menjaga keseimbangan Probability Kingdom. Kini kristal itu pecah menjadi empat bagian dan tersebar di hutan, gua, kastil, dan menara. Dunia dilanda kekacauan.</p></div>`;
+dlg('king',`Selamat datang, ${S.name}! Kerajaan ini memanggilmu. Kumpulkan empat kristal dengan mengalahkan penjaga tiap wilayah memakai kekuatan matematika. Berangkatlah!`,()=>dlg('prof','Aku Professor Chance. Sebelum memasuki tiap wilayah, bacalah materinya. Ilmu adalah senjata terkuat!',map,'Ke Peta Dunia'))}
+function map(){S.hp=Math.max(S.hp,1);save();const u=S.done.filter(x=>x).length;
+A.innerHTML=hud()+`<h2>🗺️ Peta Dunia</h2>${W.map((w,i)=>{const op=i<=u,dn=S.done[i];return `<div class="panel world ${op?'':'lock'}"><div class="big" style="font-size:2.6rem">${w.ic}</div><div style="flex:1"><h3>World ${i+1}: ${w.n}</h3><small>Materi: ${w.L.ti} | Boss: ${w.m}</small></div><button class="btn" ${op?'':'disabled'} onclick="learn(${i})">${dn?'✅ Ulangi':op?'Masuk':'🔒'}</button></div>`}).join('')}
+<div class="panel"><button class="btn s" onclick="dlg('king','Ingat, empat kristal harus kembali. Mulailah dari wilayah pertama.')">👑 Raja</button><button class="btn s" onclick="dlg('eld','Ruang sampel adalah daftar SEMUA hasil yang mungkin. Susun dengan rapi, jangan ada yang terlewat atau ganda.')">🧓 Elder Sample</button><button class="btn s" onclick="shop()">🧔 Merchant Gold</button>${u==4?'<button class="btn" onclick="refl()">📝 Refleksi</button>':''}<button class="btn s" onclick="if(confirm('Hapus progres dan mulai dari awal?')){localStorage.removeItem('pk1');S=null;reg()}">Reset</button></div>`}
+function shop(){dlg('mer',`Potion ajaib 30 Gold, memulihkan 40 HP. Kamu punya ${S.gold} Gold.`,()=>{if(S.gold>=30){S.gold-=30;S.pot++;save();fx('+1 Potion');snd(660,.2);map()}else dlg('mer','Gold-mu belum cukup. Selesaikan latihan dulu!',map)},'Beli Potion (30 Gold)')}
+function learn(i){const w=W[i],l=w.L;A.innerHTML=hud()+`<div class="panel"><h2>World ${i+1}: ${w.n}</h2><h3>📖 ${l.ti}</h3><b>Tujuan pembelajaran</b><ul>${l.go.map(g=>`<li>${g}</li>`).join('')}</ul><b>Penjelasan konsep</b><p>${l.ex}</p><b>Rumus penting</b><div class="f">${l.fo}</div><b>Contoh soal</b><div class="f">${l.cs}</div><b>Langkah penyelesaian</b><div class="f">${l.st}</div><button class="btn s" onclick="map()">Kembali</button><button class="btn" onclick="start(${i})">Mulai Petualangan</button></div>`;
+dlg('prof',`Selamat datang di ${w.n}. Baca materinya dulu, lalu hadapi ${w.m}!`)}
+function start(i){const w=W[i];dlg('prof',`${w.m} menghadang: "Jawab soalku, atau kau tak akan lewat!" Kamu butuh minimal 4 jawaban benar dan HP tersisa.`,()=>{S.hp=Math.max(S.hp,mx()*.6|0);B={w:i,i:0,ok:0,mh:100,lk:0};q()},'Bertarung!')}
+function q(){const w=W[B.w],d=w.q[B.i],c=CH[S.ch],o=sh([d[1],...d[2]]);B.o=o;B.d=d;B.lk=0;
+A.innerHTML=hud()+`<div class="panel"><div class="arena" style="background:linear-gradient(${w.bg}cc,#000a)"><div class="fig" id="pl"><div class="big">${c.e}</div><div class="bar hp"><i style="width:${S.hp/mx()*100}%"></i></div></div><div class="fig" id="mo"><div class="big">${w.me}</div><small>${w.m}</small><div class="bar mp"><i style="width:${B.mh}%"></i></div></div></div>
+<h3>${B.i<3?'Latihan':B.i<5?'Tantangan':'Boss Battle'} ${B.i+1}/6</h3><p>${d[0]}</p>${o.map((x,k)=>`<button class="opt" onclick="ans(${k})"><b>${'ABCDE'[k]}.</b> ${x}</button>`).join('')}<div id="fb"></div><button class="btn s" id="pt" onclick="pot()">🧪 Pakai Potion (${S.pot})</button></div>`}
+function pot(){if(S.pot<1||S.hp>=mx())return fx(S.pot<1?'Potion habis':'HP sudah penuh');S.pot--;S.hp=Math.min(mx(),S.hp+40);save();fx('+40 HP');snd(700,.2,'sine');const h=B.lk;q2(h)}
+function q2(h){const a=B.lk;q();if(h){B.lk=1;document.querySelectorAll('.opt').forEach(b=>b.disabled=1);B.fbh&&($('#fb').innerHTML=B.fbh)}}
+function ans(k){if(B.lk)return;B.lk=1;const c=CH[S.ch],ok=B.o[k]===B.d[1];document.querySelectorAll('.opt').forEach((b,j)=>{b.disabled=1;if(B.o[j]===B.d[1])b.classList.add('ok');else if(j==k)b.classList.add('no')});
+if(ok){S.c++;B.ok++;gain(20+c.xb);S.hp=Math.min(mx(),S.hp+c.hx);B.mh=Math.max(0,B.mh-17);$('#pl').firstChild.classList.add('atk');$('#mo').firstChild.classList.add('hit');fx('+'+(20+c.xb)+' EXP');snd(880,.2)}
+else{S.w++;S.hp=Math.max(0,S.hp-c.wd);$('#pl').firstChild.classList.add('hit');fx('-'+c.wd+' HP');snd(150,.3,'sawtooth')}
+if(B.i==2){S.gold+=50;setTimeout(()=>fx('+50 Gold'),400)}
+save();const last=B.i==5,dead=S.hp<=0;
+B.fbh=`<div class="f"><b>${ok?'✅ Benar!':'❌ Salah.'}</b> Jawaban benar: <b>${B.d[1]}</b>.<br>${B.d[4]}</div><button class="btn" onclick="nx()">${dead||last?'Lihat Hasil':'Soal Berikutnya'}</button>`;$('#fb').innerHTML=B.fbh}
+function nx(){if(S.hp<=0)return lose('HP-mu habis!');if(B.i==5)return B.ok>=4?win():lose(`Jawaban benar hanya ${B.ok}/6 (butuh minimal 4).`);B.i++;q()}
+function lose(m){const i=B.w;S.hp=mx();save();A.innerHTML=hud()+`<div class="panel" style="text-align:center"><div class="big">💀</div><h2>Kamu Terkalahkan</h2><p>${m} Pelajari materinya lalu coba lagi.</p><button class="btn s" onclick="learn(${i})">Baca Materi</button><button class="btn" onclick="start(${i})">Ulangi Tantangan</button></div>`}
+function win(){const i=B.w,f=!S.done[i];B.mh=0;if(f){S.done[i]=1;S.cr.push(i);gain(100);S.gold+=CH[S.ch].gb}S.hp=mx();save();snd(1040,.5,'triangle');
+A.innerHTML=hud()+`<div class="panel" style="text-align:center"><div class="big">💎</div><h2>${W[i].m} Dikalahkan!</h2><p>Kristal ke-${i+1} ${f?'diperoleh! +100 EXP':'sudah kamu miliki'}.</p></div>`;
+dlg('keep',`Luar biasa, ${S.name}! Terimalah kristal ini. ${i<3?'Wilayah berikutnya telah terbuka.':'Keempat kristal telah terkumpul!'}`,()=>S.done.every(x=>x)?refl():map(),i<3?'Ke Peta Dunia':'Lanjut')}
+function refl(){A.innerHTML=`<h1>📝 Refleksi Pembelajaran</h1><div class="panel">${RF.map((r,i)=>`<b>${i+1}. ${r}</b><textarea rows="3" id="r${i}">${S.rf?S.rf[i]:''}</textarea>`).join('')}<p id="er" style="color:#f88"></p><button class="btn" onclick="sendR()">Kirim Refleksi</button></div>`}
+function sendR(){const r=RF.map((_,i)=>$('#r'+i).value.trim());if(r.some(x=>!x))return $('#er').textContent='Jawab semua pertanyaan refleksi dulu.';S.rf=r;save();end()}
+function end(){const t=S.c+S.w,p=t?Math.round(S.c/t*100):0,g=p>=90?'Legendary Probability Master':p>=80?'Probability Hero':p>=70?'Skilled Adventurer':'Beginner Explorer',c=CH[S.ch];
+A.innerHTML=`<h1>🏆 Petualangan Selesai!</h1><div class="panel" style="text-align:center"><div class="big">${c.e}</div><h2>${g}</h2><p>${S.name} (${S.cls}) bersama ${c.n}, ${c.t}</p><div class="grid" style="text-align:left"><div class="f">Total skor: <b>${S.c*10}</b></div><div class="f">Total EXP: <b>${S.exp}</b></div><div class="f">Jawaban benar: <b>${S.c}</b></div><div class="f">Jawaban salah: <b>${S.w}</b></div><div class="f">Ketuntasan: <b>${p}%</b></div><div class="f">Kristal: <b>${W.map((_,i)=>S.cr.includes(i)?'💎':'▫️').join(' ')}</b></div></div>
+<p>Peluang bukan sekadar hitungan. Ia membantu kita mengambil keputusan di tengah ketidakpastian. Teruslah belajar, petualang!</p><button class="btn s" onclick="map()">Peta Dunia</button><button class="btn" onclick="if(confirm('Mulai ulang dari awal?')){S=null;localStorage.removeItem('pk1');reg()}">Bermain Kembali</button></div>`}
+S?map():reg();
+</script></body></html>
